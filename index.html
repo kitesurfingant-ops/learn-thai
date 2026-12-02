@@ -414,6 +414,8 @@ function parts(p){const b=BREAK[p.id];if(!b)return [];const q=/\?\s*$/.test(p.en
 function tip(p){const t=TIP[p.id];if(!t)return '';if(t==='POLITE')return fem()?'Women end polite sentences with ค่ะ (khâ), or คะ (khá) for questions. Men say ครับ (khráp). Use it with anyone you don\'t know well.':'Men end polite sentences with ครับ (khráp). Women say ค่ะ (khâ). Use it with anyone you don\'t know well.';
   if(t==='HUSBANDWIFE')return fem()?'In everyday speech people often say แฟน (faen), which means partner.':'ภรรยา is the formal word. In everyday speech people often say แฟน (faen), partner.';return t}
 const partsHtml=p=>{const a=parts(p);return a.length>1?`<div class="parts">${a.map(([t,r,m])=>`<button class="part" data-say="${esc(t)}"><span class="thai">${esc(t)}</span><span class="r">${esc(r)}</span><span class="m">${esc(m)}</span></button>`).join('')}</div>`:''};
+// One Play button, plus speed and whole/word-by-word settings that stick
+const sayRow=p=>`<div class="sayrow"><button class="speak" id="play" data-say="${esc(p.th)}" data-en="${esc(p.en)}" data-words="${esc(parts(p).map(x=>x[0]).join('|'))}" aria-label="Play">▶</button><button class="speed" id="speed" aria-label="Speech speed">${S.settings.rate}×</button><button class="speed" id="split" aria-label="Whole phrase or word by word">${S.settings.split?'Word by word':'Whole phrase'}</button></div>`;
 let hold={};   // cards to bring back a few cards later (just learned, or missed)
 function holdTick(){for(const k in hold){hold[k]--;if(hold[k]<=0)delete hold[k]}}
 
@@ -423,7 +425,7 @@ const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);r
 const fresh=()=>({v:1,t:0,cards:{},letters:{},taught:{},days:{},tone:{r:0,n:0},settings:{newPerDay:10,rate:.8,dir:'th-en',cat:'All'}});
 let S=fresh();
 try{const l=JSON.parse(localStorage.getItem('learnThai')||'null');if(l&&l.v)S={...fresh(),...l}}catch(e){}
-const APP_VERSION='2026-12-02.7';
+const APP_VERSION='2026-12-02.8';
 const C=window.THAI_CONFIG||{};
 (function(){const m=location.hash.match(/^#(?:([a-z]+)\.)?([A-Za-z0-9]{24,64})$/);if(m){try{const old=localStorage.getItem('learnThai.key');
   if(old&&old!==m[2]){localStorage.removeItem('learnThai');S=fresh()}   // a different person's link: start clean, then load theirs
@@ -466,8 +468,9 @@ const thUtt=(t,rate)=>{const u=new SpeechSynthesisUtterance(t);u.lang='th-TH';if
 // speak(thai, {en: english to say first, slow: word-by-word at half speed})
 function speak(t,o={}){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();if(!enVoice)enVoicePick();
   if(o.en){const e=new SpeechSynthesisUtterance(enSpoken(o.en));e.lang='en-GB';if(enVoice)e.voice=enVoice;e.rate=1;speechSynthesis.speak(e)}
-  if(o.slow){let w=[t];try{if(window.Intl&&Intl.Segmenter)w=[...new Intl.Segmenter('th',{granularity:'word'}).segment(t)].filter(x=>x.isWordLike).map(x=>x.segment)}catch(e){}
-    if(!w.length)w=[t];w.forEach(x=>speechSynthesis.speak(thUtt(x,0.5)));return}
+  if(o.split){let w=o.words&&o.words.length?o.words:[t];
+    if(!(o.words&&o.words.length))try{if(window.Intl&&Intl.Segmenter)w=[...new Intl.Segmenter('th',{granularity:'word'}).segment(t)].filter(x=>x.isWordLike).map(x=>x.segment)}catch(e){}
+    if(!w.length)w=[t];w.forEach(x=>speechSynthesis.speak(thUtt(x,S.settings.rate)));return}
   speechSynthesis.speak(thUtt(t,S.settings.rate))}catch(e){}}
 const voiceWarn=()=>thVoice?'':`<div class="warn"><b>No Thai voice found on this device yet.</b> The speaker buttons need one.<br>iPhone: Settings › Accessibility › Spoken Content › Voices › Thai (download Kanya).<br>Windows: Settings › Time &amp; language › Speech › Add voices › Thai. Then reopen the app.</div>`;
 
@@ -565,7 +568,7 @@ phrases(){const q=queue();const cats=['All',...new Set(PHR.map(p=>p.cat))];
   if(!S.cards[p.id])return ctl+`<div class="card flash intro pop" id="fc"><span class="lbl">New phrase · ${q.length} to go</span>
    <div class="en" style="font-size:22px">${esc(p.en)}</div><div class="thai big">${esc(p.th)}</div><div class="rom">${esc(p.rom)}</div>
    ${partsHtml(p)}
-   <div class="sayrow"><button class="speak" data-say="${esc(p.th)}" data-slow="1" aria-label="Hear it slowly, word by word">🐢</button><button class="speak" data-say="${esc(p.th)}" data-en="${esc(p.en)}" aria-label="Hear it">🔊</button><button class="speed" id="speed" aria-label="Speech speed">${S.settings.rate}×</button></div>
+   ${sayRow(p)}
    ${tip(p)?`<div class="tip">💡 ${esc(tip(p))}</div>`:''}
    ${SR?`<button class="mic" id="mic">🎤 Say it back</button><div class="heard" id="heard" aria-live="polite"></div>`:''}
    <button class="primary" data-intro="${p.id}">Got it, next ▸</button>
@@ -573,7 +576,7 @@ phrases(){const q=queue();const cats=['All',...new Set(PHR.map(p=>p.cat))];
   const front=S.settings.dir==='th-en'?`<div class="thai big">${esc(p.th)}</div>`:`<div class="en">${esc(p.en)}</div>`;
   const isNew=!S.cards[p.id];
   return ctl+`<div class="card flash pop" id="fc"><span class="tag">${esc(p.cat)}${isNew?' · new':''} · ${q.length} left</span>${front}
-   <div class="sayrow"><button class="speak" data-say="${esc(p.th)}" data-slow="1" aria-label="Hear it slowly, word by word">🐢</button><button class="speak" data-say="${esc(p.th)}" data-en="${esc(p.en)}" aria-label="Hear it">🔊</button><button class="speed" id="speed" aria-label="Speech speed">${S.settings.rate}×</button></div>
+   ${sayRow(p)}
    ${SR?`<button class="mic" id="mic">🎤 Say it in Thai</button><div class="heard" id="heard" aria-live="polite"></div>`:''}
    <div id="back" class="hidden"><div class="thai big">${S.settings.dir==='en-th'?esc(p.th):''}</div><div class="rom">${esc(p.rom)}</div><div class="en">${S.settings.dir==='th-en'?esc(p.en):''}</div>${partsHtml(p)}</div>
    <button class="primary" id="show">Show answer</button>
@@ -658,9 +661,11 @@ function render(){if(stopListen)stopListen(true);if(!S.settings.name&&cur!=='wel
   if(cur==='tones')nextTone()}
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.tab)});
 V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='speed'){const i=SPEEDS.indexOf(S.settings.rate);S.settings.rate=SPEEDS[(i+1)%SPEEDS.length];b.textContent=S.settings.rate+'×';save();speak(queue()[0]?queue()[0].th:'สวัสดีครับ');return}
-  if(b.dataset.say){const bk=$('#back');const revealed=S.settings.dir==='en-th'||(bk&&!bk.classList.contains('hidden'))||cur==='browse';
-    speak(b.dataset.say,{slow:!!b.dataset.slow,en:b.dataset.en&&revealed?b.dataset.en:''});return}
+  if(b.id==='speed'||b.id==='split'){if(b.id==='speed'){const i=SPEEDS.indexOf(S.settings.rate);S.settings.rate=SPEEDS[(i+1)%SPEEDS.length];b.textContent=S.settings.rate+'×'}
+    else{S.settings.split=!S.settings.split;b.textContent=S.settings.split?'Word by word':'Whole phrase'}
+    save();const pl=$('#play');if(pl)speak(pl.dataset.say,{split:!!S.settings.split,words:pl.dataset.words.split('|').filter(Boolean)});return}
+  if(b.dataset.say){const bk=$('#back');const revealed=S.settings.dir==='en-th'||!!document.querySelector('.intro')||(bk&&!bk.classList.contains('hidden'))||cur==='browse';
+    speak(b.dataset.say,{split:b.id==='play'&&!!S.settings.split,words:b.dataset.words?b.dataset.words.split('|').filter(Boolean):null,en:b.dataset.en&&revealed?b.dataset.en:''});return}
   if(b.dataset.go){show(b.dataset.go);return}
   if(b.dataset.person){if(b.dataset.person==='other'){const n=(prompt('Your first name?')||'').trim();if(!n)return;const f=confirm('Should the phrases use the women\'s polite ending ค่ะ?\n\nOK = ค่ะ (women)   Cancel = ครับ (men)');
       Object.assign(S.settings,{name:n,thName:n,sex:f?'f':'m'});save()}else applyPerson(b.dataset.person);show('today');return}
