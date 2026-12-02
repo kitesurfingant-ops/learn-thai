@@ -429,8 +429,8 @@ const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);r
 const fresh=()=>({v:1,t:0,cards:{},letters:{},taught:{},days:{},tone:{r:0,n:0},settings:{newPerDay:10,rate:.8,dir:'th-en',cat:'All'}});
 let S=fresh();
 try{const l=JSON.parse(localStorage.getItem('learnThai')||'null');if(l&&l.v)S={...fresh(),...l}}catch(e){}
-const APP_VERSION='2026-12-02.9';
-const APP_LABEL='v1.2';   // shown top right — bump with every release (v1.3, v1.4 …)
+const APP_VERSION='2026-12-02.10';
+const APP_LABEL='v1.3';   // shown top right — bump with every release (v1.3, v1.4 …)
 const C=window.THAI_CONFIG||{};
 (function(){const m=location.hash.match(/^#(?:([a-z]+)\.)?([A-Za-z0-9]{24,64})$/);if(m){try{const old=localStorage.getItem('learnThai.key');
   if(old&&old!==m[2]){localStorage.removeItem('learnThai');S=fresh()}   // a different person's link: start clean, then load theirs
@@ -503,8 +503,9 @@ function listenFor(p){if(!SR)return;const out=$('#heard'),btn=$('#mic');if(!out|
   try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}
   out.innerHTML='<div class="live" id="live"><span class="wave idle"><i></i><i></i><i></i><i></i><i></i></span><span class="st" id="liveSt">Starting mic…</span><span class="txt thai" id="liveTxt"></span></div>';
   const live=$('#live'),txt=$('#liveTxt'),wave=live.querySelector('.wave'),st=$('#liveSt');
-  const r=new SR();recog=r;r.lang='th-TH';r.interimResults=true;r.maxAlternatives=5;
-  r.continuous=!IOS;   // iOS Safari often ends a continuous session the moment it starts
+  const r=new SR();recog=r;r.lang='th-TH';r.maxAlternatives=5;
+  // iPhone: use the original one-phrase mode that worked (no live words, no continuous) — live mode returns nothing for Thai on iOS
+  r.interimResults=!IOS;r.continuous=!IOS;
   let done=false,heardText='',alts=[],quiet=null,cap=null,noSpeech=null,opened=false,sound=false,err='';const t0=Date.now();
   btn.textContent='⏹ Done — check it';
   const stage=t=>{if(st)st.textContent=t};
@@ -521,9 +522,10 @@ function listenFor(p){if(!SR)return;const out=$('#heard'),btn=$('#mic');if(!out|
     out.append(m,d)};
   stopListen=(cancel)=>{if(cancel){done=true;stopListen=null;recog=null;clearTimeout(quiet);clearTimeout(cap);clearTimeout(noSpeech);try{r.abort()}catch(e){}return}finish()};
   r.onstart=()=>{stage('Opening mic…')};
-  r.onaudiostart=()=>{opened=true;wave.classList.remove('idle');stage('Listening — speak now')};
+  r.onaudiostart=()=>{opened=true;wave.classList.remove('idle');stage(IOS?'Listening — say it, then pause':'Listening — speak now')};
   r.onsoundstart=()=>{sound=true;stage('Hearing you…')};
   r.onspeechstart=()=>{sound=true;stage('Hearing you…')};
+  r.onspeechend=()=>{if(IOS&&!heardText)stage('Checking…')};
   r.onresult=e=>{let t='';alts=[];opened=true;
     for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)for(const a of e.results[i])alts.push(a.transcript)}
     heardText=t;txt.textContent=t;txt.scrollLeft=txt.scrollWidth;live.classList.add('got');stage('');clearTimeout(noSpeech);
@@ -531,7 +533,6 @@ function listenFor(p){if(!SR)return;const out=$('#heard'),btn=$('#mic');if(!out|
   r.onerror=e=>{if(e.error==='aborted')return;err=e.error||'error';if(e.error!=='no-speech')finish()};
   r.onend=()=>{if(done)return;
     // iOS single-shot mode: if it stopped after a result, check it; if it stopped early with the mic open, keep listening once more
-    if(!heardText&&opened&&!err&&Date.now()-t0<6000){try{r.start();return}catch(e){}}
     finish()};
   noSpeech=setTimeout(()=>finish(),8000);   // nothing heard at all
   cap=setTimeout(()=>finish(),14000);       // hard limit
