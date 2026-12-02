@@ -67,6 +67,8 @@ nav.tabs button[aria-current=page]{color:var(--sea)}
 .grades button{padding:6px 4px;font-size:15px}
 .grades small{display:block;font-size:12px;color:var(--mute)}
 .speak{border-radius:99px;width:52px;height:52px;padding:0;font-size:22px;align-self:center;background:var(--bg)}
+.sayrow{display:flex;gap:10px;justify-content:center;align-items:center}
+.speed{border-radius:99px;min-height:40px;padding:4px 12px;font-size:15px;background:var(--bg)}
 .bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--sea)}
 .letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
 .letters button{font-size:34px;padding:6px 0;min-height:70px;font-family:Sarabun;position:relative}
@@ -347,7 +349,7 @@ const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);r
 const fresh=()=>({v:1,t:0,cards:{},letters:{},days:{},tone:{r:0,n:0},settings:{newPerDay:10,rate:.8,dir:'th-en',cat:'All'}});
 let S=fresh();
 try{const l=JSON.parse(localStorage.getItem('learnThai')||'null');if(l&&l.v)S={...fresh(),...l}}catch(e){}
-const APP_VERSION='2026-12-02.3';
+const APP_VERSION='2026-12-02.4';
 const C=window.THAI_CONFIG||{};
 (function(){const m=location.hash.match(/^#(?:[a-z]+\.)?([A-Za-z0-9]{24,64})$/);if(m){try{localStorage.setItem('learnThai.key',m[1])}catch(e){}}})();
 let KEY=null;try{KEY=localStorage.getItem('learnThai.key')}catch(e){}
@@ -377,7 +379,17 @@ setTimeout(checkForUpdate,1500);
 let thVoice=null;
 function loadVoices(){if(!('speechSynthesis' in window))return;const v=speechSynthesis.getVoices();thVoice=v.find(x=>/^th/i.test(x.lang))||null}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=()=>{loadVoices();if(cur==='today'||cur==='tones')render()}}
-function speak(t){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='th-TH';if(thVoice)u.voice=thVoice;u.rate=S.settings.rate;speechSynthesis.speak(u)}catch(e){}}
+let enVoice=null;
+function enVoicePick(){try{const v=speechSynthesis.getVoices();enVoice=v.find(x=>/^en-GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){}}
+const SPEEDS=[0.5,0.6,0.7,0.8,0.9,1,1.1];
+const enSpoken=t=>String(t).replace(/\(.*?\)/g,'').replace(/\s*\/\s*/g,', or ').trim();
+const thUtt=(t,rate)=>{const u=new SpeechSynthesisUtterance(t);u.lang='th-TH';if(thVoice)u.voice=thVoice;u.rate=rate;return u};
+// speak(thai, {en: english to say first, slow: word-by-word at half speed})
+function speak(t,o={}){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();if(!enVoice)enVoicePick();
+  if(o.en){const e=new SpeechSynthesisUtterance(enSpoken(o.en));e.lang='en-GB';if(enVoice)e.voice=enVoice;e.rate=1;speechSynthesis.speak(e)}
+  if(o.slow){let w=[t];try{if(window.Intl&&Intl.Segmenter)w=[...new Intl.Segmenter('th',{granularity:'word'}).segment(t)].filter(x=>x.isWordLike).map(x=>x.segment)}catch(e){}
+    if(!w.length)w=[t];w.forEach(x=>speechSynthesis.speak(thUtt(x,0.5)));return}
+  speechSynthesis.speak(thUtt(t,S.settings.rate))}catch(e){}}
 const voiceWarn=()=>thVoice?'':`<div class="warn"><b>No Thai voice found on this device yet.</b> The speaker buttons need one.<br>iPhone: Settings › Accessibility › Spoken Content › Voices › Thai (download Kanya).<br>Windows: Settings › Time &amp; language › Speech › Add voices › Thai. Then reopen the app.</div>`;
 
 /* ---------------- SPEAKING CHECK ---------------- */
@@ -469,13 +481,13 @@ phrases(){const q=queue();const cats=['All',...new Set(PHR.map(p=>p.cat))];
   const p=q[0];const front=S.settings.dir==='th-en'?`<div class="thai big">${esc(p.th)}</div>`:`<div class="en">${esc(p.en)}</div>`;
   const isNew=!S.cards[p.id];
   return ctl+`<div class="card flash pop" id="fc"><span class="tag">${esc(p.cat)}${isNew?' · new':''} · ${q.length} left</span>${front}
-   <button class="speak" data-say="${esc(p.th)}" aria-label="Hear it">🔊</button>
+   <div class="sayrow"><button class="speak" data-say="${esc(p.th)}" data-slow="1" aria-label="Hear it slowly, word by word">🐢</button><button class="speak" data-say="${esc(p.th)}" data-en="${esc(p.en)}" aria-label="Hear it">🔊</button><button class="speed" id="speed" aria-label="Speech speed">${S.settings.rate}×</button></div>
    ${SR?`<button class="mic" id="mic">🎤 Say it in Thai</button><div class="heard" id="heard" aria-live="polite"></div>`:''}
    <div id="back" class="hidden"><div class="thai big">${S.settings.dir==='en-th'?esc(p.th):''}</div><div class="rom">${esc(p.rom)}</div><div class="en">${S.settings.dir==='th-en'?esc(p.en):''}</div></div>
    <button class="primary" id="show">Show answer</button>
    <div class="grades hidden" id="grades"><button data-g="0">Again<small>now</small></button><button data-g="1">Hard</button><button data-g="2">Good</button><button data-g="3">Easy</button></div></div>`},
 
-browse(){return `<button data-go="phrases">← Back to flashcards</button><div class="card" style="margin-top:12px">${[...new Set(PHR.map(p=>p.cat))].map(c=>`<h3 style="margin-top:12px">${c}</h3>`+PHR.filter(p=>p.cat===c).map(p=>`<div class="task"><button class="speak" style="width:40px;height:40px;font-size:17px" data-say="${esc(p.th)}" aria-label="Hear">🔊</button><div class="body"><b class="thai" style="font-size:20px">${esc(p.th)}</b><span class="mute small">${esc(p.rom)} — ${esc(p.en)}</span></div></div>`).join('')).join('')}</div>`},
+browse(){return `<button data-go="phrases">← Back to flashcards</button><div class="card" style="margin-top:12px">${[...new Set(PHR.map(p=>p.cat))].map(c=>`<h3 style="margin-top:12px">${c}</h3>`+PHR.filter(p=>p.cat===c).map(p=>`<div class="task"><button class="speak" style="width:40px;height:40px;font-size:17px" data-say="${esc(p.th)}" data-en="${esc(p.en)}" aria-label="Hear">🔊</button><div class="body"><b class="thai" style="font-size:20px">${esc(p.th)}</b><span class="mute small">${esc(p.rom)} — ${esc(p.en)}</span></div></div>`).join('')).join('')}</div>`},
 
 tones(){const acc=S.tone.n?Math.round(100*S.tone.r/S.tone.n):0;
   return `${voiceWarn()}<div class="card"><h2>Hear it, pick the tone</h2><p class="mute small" style="margin-top:0">Thai has five tones. The same sound with a different tone is a different word — มา (come), ม้า (horse), หมา (dog).</p>
@@ -534,7 +546,9 @@ function render(){if(stopListen)stopListen(true);V.innerHTML=views[cur]();update
   if(cur==='tones')nextTone()}
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.tab)});
 V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.say){speak(b.dataset.say);return}
+  if(b.id==='speed'){const i=SPEEDS.indexOf(S.settings.rate);S.settings.rate=SPEEDS[(i+1)%SPEEDS.length];b.textContent=S.settings.rate+'×';save();speak(queue()[0]?queue()[0].th:'สวัสดีครับ');return}
+  if(b.dataset.say){const bk=$('#back');const revealed=S.settings.dir==='en-th'||(bk&&!bk.classList.contains('hidden'))||cur==='browse';
+    speak(b.dataset.say,{slow:!!b.dataset.slow,en:b.dataset.en&&revealed?b.dataset.en:''});return}
   if(b.dataset.go){show(b.dataset.go);return}
   if(b.id==='mic'){const p=queue()[0];if(p)listenFor(p);return}
   if(b.id==='show'){$('#back').classList.remove('hidden');$('#grades').classList.remove('hidden');b.classList.add('hidden');if(S.settings.dir==='en-th')speak(queue()[0].th);return}
