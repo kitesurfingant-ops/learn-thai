@@ -103,6 +103,13 @@ select{border-radius:10px;border:1px solid var(--line);background:var(--paper);c
 .live .txt:empty::before{content:'Speak now…';color:var(--mute);font-size:16px}
 @media(prefers-reduced-motion:no-preference){.live .wave:not(.idle) i{animation:wv .9s ease-in-out infinite}.live .wave i:nth-child(2){animation-delay:.15s}.live .wave i:nth-child(3){animation-delay:.3s}.live .wave i:nth-child(4){animation-delay:.45s}.live .wave i:nth-child(5){animation-delay:.6s}@keyframes wv{50%{height:22px}}}
 .live.got .wave i{background:var(--sea)}
+.lesson{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:2px solid var(--sea);border-radius:14px;background:var(--paper)}
+.lesson .lnum{flex:none;width:36px;height:36px;border-radius:50%;background:var(--sea);color:#fff;display:grid;place-items:center;font-family:Mitr;font-size:18px}
+.lesson .ltxt{flex:1;display:flex;flex-direction:column;gap:4px}.lesson .ltxt b{font-family:Mitr;font-weight:500;font-size:17px;line-height:1.2}.lesson .ltxt .small{color:var(--mute)}
+.lesson .lgo{flex:none;background:var(--sea);color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;font-size:15px}
+.lesson.up{background:var(--sea);color:#fff}.lesson.up .ltxt .small{color:#d3eceb}.lesson.up .lnum,.lesson.up .lgo{background:#fff;color:var(--sea)}.lesson.up .bar{background:rgba(255,255,255,.3)}.lesson.up .bar i{background:#fff}
+.letters.browse{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px}
+.letters.browse button{font-size:26px;min-height:52px;border-style:dashed;background:transparent}
 .hidden{display:none!important}
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.96);opacity:.4}}}
 @media(min-width:700px){.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -349,7 +356,7 @@ const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);r
 const fresh=()=>({v:1,t:0,cards:{},letters:{},days:{},tone:{r:0,n:0},settings:{newPerDay:10,rate:.8,dir:'th-en',cat:'All'}});
 let S=fresh();
 try{const l=JSON.parse(localStorage.getItem('learnThai')||'null');if(l&&l.v)S={...fresh(),...l}}catch(e){}
-const APP_VERSION='2026-12-02.4';
+const APP_VERSION='2026-12-02.5';
 const C=window.THAI_CONFIG||{};
 (function(){const m=location.hash.match(/^#(?:[a-z]+\.)?([A-Za-z0-9]{24,64})$/);if(m){try{localStorage.setItem('learnThai.key',m[1])}catch(e){}}})();
 let KEY=null;try{KEY=localStorage.getItem('learnThai.key')}catch(e){}
@@ -497,12 +504,13 @@ tones(){const acc=S.tone.n?Math.round(100*S.tone.r/S.tone.n):0;
   <div class="card"><h3>The five tones</h3>${TONES.map((t,i)=>`<div class="task"><svg viewBox="0 0 46 22" width="46" height="22" style="flex:none;margin-top:4px"><path d="${t.p}" fill="none" stroke="${t.c}" stroke-width="3.5" stroke-linecap="round"/></svg><div class="body"><b>${t.n}</b><span class="mute small">${t.d}</span></div></div>`).join('')}
   <h3 style="margin-top:14px">Minimal sets — tap to compare</h3>${[...new Set(TW.filter(w=>w.set!=='x').map(w=>w.set))].map(s=>`<div class="row2" style="margin:8px 0">${TW.filter(w=>w.set===s).map(w=>`<button data-say="${esc(w.th)}" style="border-color:${TONES[w.t].c}"><span class="thai" style="font-size:20px">${esc(w.th)}</span> <span class="small mute">${esc(w.rom)} · ${esc(w.en)}</span></button>`).join('')}</div>`).join('')}</div>`},
 
-script(){const m=x=>(S.letters[x.id]||0)>=3;
-  return `<div class="card"><h2>Reading Thai</h2><p class="mute small" style="margin-top:0">44 consonants in three classes — the class decides the tone. Underline colour: <span style="color:var(--mid)">■ mid</span> <span style="color:var(--coral)">■ high</span> <span style="color:var(--sea)">■ low</span>. A green dot means mastered.</p></div>
-  ${GROUPS.map(g=>{const done=g.list.filter(m).length;return `<div class="card"><div class="row2" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">${g.name}</h3><span class="small mute">${done}/${g.list.length}</span></div>
-   <div class="bar" style="margin:8px 0 10px"><i style="width:${100*done/g.list.length}%"></i></div><p class="small mute" style="margin-top:0">${g.note}</p>
-   <div class="letters">${g.list.map(x=>`<button class="${x.cls||''}" data-letter="${x.id}" aria-label="${esc(x.ch)}">${esc(x.ch)}${m(x)?'<span class="dot"></span>':''}</button>`).join('')}</div>
-   <button class="primary" style="margin-top:12px" data-quiz="${g.id}">Quiz this group</button></div>`}).join('')}`},
+script(){const m=x=>(S.letters[x.id]||0)>=3;const next=GROUPS.find(g=>g.list.some(x=>!m(x)))||GROUPS[0];
+  return `<div class="card"><h2>Reading Thai</h2><p class="mute small" style="margin-top:0">Seven lessons. Tap a lesson to start it. The letters under each lesson are for browsing: tap one to hear it and see its name. Underline colour shows the class: <span style="color:var(--mid)">■ mid</span> <span style="color:var(--coral)">■ high</span> <span style="color:var(--sea)">■ low</span>. A green dot means mastered.</p></div>
+  ${GROUPS.map((g,i)=>{const done=g.list.filter(m).length;const up=g===next;return `<div class="card">
+   <button class="lesson ${up?'up':''}" data-quiz="${g.id}"><span class="lnum">${i+1}</span><span class="ltxt"><b>${g.name}</b><span class="small">${up?'Up next · ':''}${done}/${g.list.length} mastered</span><span class="bar"><i style="width:${100*done/g.list.length}%"></i></span></span><span class="lgo">▶ Start</span></button>
+   <p class="small mute" style="margin:10px 0 6px">${g.note}</p>
+   <div class="small mute" style="margin-bottom:6px">Letters in this lesson (tap to hear):</div>
+   <div class="letters browse">${g.list.map(x=>`<button class="${x.cls||''}" data-letter="${x.id}" aria-label="Hear ${esc(x.ch)}">${esc(x.ch)}${m(x)?'<span class="dot"></span>':''}</button>`).join('')}</div></div>`}).join('')}`},
 
 letter(){const x=[...CONS,...VOW].find(y=>y.id===curLetter);const cl={M:'Mid class',H:'High class',L:'Low class'};
   if(x.cls)return `<button data-go="script">← Script</button><div class="card flash pop" style="margin-top:12px"><div class="thai huge">${esc(x.ch)}</div><button class="speak" data-say="${esc(x.name)}" aria-label="Hear">🔊</button><div class="thai big" style="font-size:30px">${esc(x.name)}</div><div class="rom">${esc(x.rom)}</div><div class="en">“${esc(x.mean)}”</div>
