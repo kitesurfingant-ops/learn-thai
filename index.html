@@ -423,7 +423,7 @@ const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);r
 const fresh=()=>({v:1,t:0,cards:{},letters:{},taught:{},days:{},tone:{r:0,n:0},settings:{newPerDay:10,rate:.8,dir:'th-en',cat:'All'}});
 let S=fresh();
 try{const l=JSON.parse(localStorage.getItem('learnThai')||'null');if(l&&l.v)S={...fresh(),...l}}catch(e){}
-const APP_VERSION='2026-12-02.6';
+const APP_VERSION='2026-12-02.7';
 const C=window.THAI_CONFIG||{};
 (function(){const m=location.hash.match(/^#(?:([a-z]+)\.)?([A-Za-z0-9]{24,64})$/);if(m){try{const old=localStorage.getItem('learnThai.key');
   if(old&&old!==m[2]){localStorage.removeItem('learnThai');S=fresh()}   // a different person's link: start clean, then load theirs
@@ -443,12 +443,12 @@ function save(){S.t=Date.now();try{localStorage.setItem('learnThai',JSON.stringi
   saveTimer=setTimeout(async()=>{try{await rpc('thai_put',{p_data:S,p_t:S.t});syncEl.textContent='Synced ✓'}catch(e){syncEl.textContent='Offline — saved here'}},1200)}
 async function pull(){if(!KEY||!C.url){syncEl.textContent=KEY?'Saved on this device':'Not linked — saved here';return}
   try{const r=await rpc('thai_get',{});
-    if(r&&r.t>S.t){S={...fresh(),...r.data};if(!S.taught)S.taught={};try{localStorage.setItem('learnThai',JSON.stringify(S))}catch(e){};render()}
+    if(r&&r.t>S.t){S={...fresh(),...r.data};if(!S.taught)S.taught={};try{localStorage.setItem('learnThai',JSON.stringify(S))}catch(e){};if(!stopListen)render()}
     else if(S.t>(r?r.t:0)){save();return}
     syncEl.textContent='Synced ✓'}catch(e){syncEl.textContent='Offline — saved here'}}
 pull();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();checkForUpdate()}});
-async function checkForUpdate(){if(cur==='quiz')return;try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stopListen){pull();checkForUpdate()}});   // never interrupt the mic
+async function checkForUpdate(){if(cur==='quiz'||cur==='teach'||stopListen)return;try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
   const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(!m||m[1]===APP_VERSION)return;
   let tried=null;try{tried=sessionStorage.getItem('lt.tried')}catch(e){}if(tried===m[1])return;try{sessionStorage.setItem('lt.tried',m[1])}catch(e){}
   location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}catch(e){}}
@@ -477,7 +477,7 @@ const NUMDIG={n0:'0',n1:'1',n2:'2',n3:'3',n4:'4',n5:'5',n6:'6',n7:'7',n8:'8',n9:
 const normTh=s=>String(s).toLowerCase().replace(/(ครับ|คะ|ค่ะ|นะ|จ้ะ|จ้า)/g,'').replace(/[\s.,!?'"\-–—]/g,'').replace(/ๆ/g,'').replace(/(.{2,6})\1/g,'$1');
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let prev=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
 function sim(heard,p){const t=normTh(p.th),h=normTh(heard);if(NUMDIG[p.id]&&h.replace(/[^0-9]/g,'')===NUMDIG[p.id])return 1;if(!t||!h)return 0;return Math.max(0,1-lev(t,h)/Math.max(t.length,h.length))}
-let recog=null,stopListen=null;
+var recog=null,stopListen=null;
 // Live listening: shows words as they arrive, then checks automatically after a short pause (or when 🎤 is tapped again)
 function listenFor(p){if(!SR)return;const out=$('#heard'),btn=$('#mic');if(!out||!btn)return;
   if(stopListen){stopListen();return}   // second tap = "I'm done"
