@@ -110,6 +110,14 @@ select{border-radius:10px;border:1px solid var(--line);background:var(--paper);c
 .lesson.up{background:var(--sea);color:#fff}.lesson.up .ltxt .small{color:#d3eceb}.lesson.up .lnum,.lesson.up .lgo{background:#fff;color:var(--sea)}.lesson.up .bar{background:rgba(255,255,255,.3)}.lesson.up .bar i{background:#fff}
 .letters.browse{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px}
 .letters.browse button{font-size:26px;min-height:52px;border-style:dashed;background:transparent}
+.intro .lbl{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--coral);font-weight:600}
+.parts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px 0}
+.part{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;min-width:64px;cursor:pointer;font:inherit;color:inherit;min-height:0}
+.part .thai{font-size:22px;line-height:1.2}.part .r{font-size:13px;color:var(--sea)}.part .m{font-size:13px;color:var(--mute)}
+.tip{background:light-dark(#eef7f6,#173238);border-left:4px solid var(--sea);border-radius:8px;padding:10px 12px;font-size:15px;text-align:left}
+.why{background:light-dark(#fff5ef,#33241d);border-left:4px solid var(--coral);border-radius:8px;padding:10px 12px;font-size:15px;text-align:left;margin-top:8px}
+.who{display:grid;gap:10px}.who button{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 16px;font-size:18px}
+.who button span{font-size:14px;color:var(--mute)}
 .hidden{display:none!important}
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.96);opacity:.4}}}
 @media(min-width:700px){.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -350,19 +358,83 @@ const BECKER=['Ch 1 — greetings, polite particles, yes/no, pronouns','Ch 2 —
 const SHEET='https://docs.google.com/spreadsheets/d/1hLWVpcgKpcc8Y_EIemGsInh1Z35JIIfoHU-5575Q4HI/edit';
 const START=new Date('2026-12-01T00:00:00'),MOVE=new Date('2027-07-01T00:00:00');
 
+/* ---------------- TUTOR CONTENT ---------------- */
+// Word-by-word breakdowns: id -> 'thai|rom|meaning; ...'   (ครับ and ผม are swapped for each learner)
+const BREAK={g1:'สวัสดี|sà-wàt-dii|hello;ครับ',g2:'ขอบคุณ|khàwp-khun|thank you;ครับ',g3:'ไม่|mâi|not;เป็น|pen|be;ไร|rai|what (short for อะไร)',
+g4:'ขอโทษ|khǎw-thôot|ask forgiveness;ครับ',g5:'สบาย|sà-baai|comfortable, well;ดี|dii|good;ไหม|mǎi|question word;ครับ',g6:'สบาย|sà-baai|well;ดี|dii|good;ครับ',
+g7:'ผม;ชื่อ|chûue|am called;NAME',g8:'คุณ|khun|you;ชื่อ|chûue|name;อะไร|à-rai|what;ครับ',g9:'ยินดี|yin-dii|glad;ที่|thîi|that;ได้|dâai|got to;รู้จัก|rúu-jàk|know (a person)',
+g11:'ไม่|mâi|not;ใช่|châi|correct',g12:'เข้า|khâo|enter;ใจ|jai|heart, mind',g13:'ไม่|mâi|not;เข้าใจ|khâo-jai|understand',
+g14:'พูด|phûut|speak;ช้าๆ|cháa-cháa|slowly;หน่อย|nòi|a bit (softens it);ครับ',g15:'ผม;พูด|phûut|speak;ไทย|thai|Thai;ได้|dâai|can;นิดหน่อย|nít-nòi|a little',
+g16:'พูด|phûut|speak;ภาษาอังกฤษ|phaa-sǎa ang-grìt|English;ได้|dâai|can;ไหม|mǎi|question word',g17:'ลา|laa|take leave;ก่อน|gàwn|first',g18:'เจอ|joe|meet;กัน|gan|each other;ใหม่|mài|again',
+f1:'ขอ|khǎw|ask for;เมนู|mee-nuu|menu;หน่อย|nòi|please (softener);ครับ',f2:'เอา|ao|take, want;อันนี้|an-níi|this one',f3:'ไม่|mâi|not;เผ็ด|phèt|spicy',f4:'เผ็ด|phèt|spicy;นิดหน่อย|nít-nòi|a little',
+f5:'อร่อย|à-ròi|tasty;มาก|mâak|very',f6:'น้ำ|náam|water;เปล่า|plàao|plain, empty',f7:'กาแฟ|gaa-fae|coffee;เย็น|yen|cold',f8:'ข้าว|khâao|rice;ผัด|phàt|stir-fried',
+f9:'ไม่|mâi|not;ใส่|sài|put in;น้ำตาล|náam-taan|sugar',f10:'เช็คบิล|chék bin|check bill;ครับ',f11:'อิ่ม|ìm|full;แล้ว|láew|already',f12:'กลับ|glàp|go back;บ้าน|bâan|home',
+f13:'ทาน|thaan|eat (polite);ที่นี่|thîi-nîi|here',f14:'ไม่|mâi|not;ใส่|sài|put in;ผงชูรส|phǒng-chuu-rót|MSG',f15:'เบียร์|bia|beer;เย็นๆ|yen-yen|nice and cold',
+t1:'ไป|pai|go;ที่นี่|thîi-nîi|here;เท่าไหร่|thâo-rài|how much',t2:'เลี้ยว|líao|turn;ซ้าย|sáai|left',t3:'เลี้ยว|líao|turn;ขวา|khwǎa|right',t4:'ตรง|trong|straight;ไป|pai|go',
+t5:'จอด|jàwt|stop, park;ที่นี่|thîi-nîi|here',t6:'ไกล|glai|far;ไหม|mǎi|question word',t7:'ห้องน้ำ|hâwng-náam|bathroom (room + water);อยู่|yùu|is (located);ที่ไหน|thîi-nǎi|where',
+t8:'ปั๊ม|bpám|pump;น้ำมัน|náam-man|oil, petrol',t9:'เติม|toem|top up;เต็ม|tem|full;ถัง|thǎng|tank',t10:'ชาย|chaai|edge;หาด|hàat|beach',t11:'ช้าๆ|cháa-cháa|slowly;หน่อย|nòi|a bit',
+s1:'เท่าไหร่|thâo-rài|how much;ครับ',s2:'แพง|phaeng|expensive;ไป|pai|too (after a describing word)',s3:'ลด|lót|reduce;ได้|dâai|can;ไหม|mǎi|question word',s4:'มี|mii|have;ไหม|mǎi|question word',
+s5:'ไม่|mâi|not;เอา|ao|want',s6:'จ่าย|jàai|pay;ด้วย|dûai|with;บัตร|bàt|card;ได้ไหม|dâai mǎi|can I?',s7:'โอน|oon|transfer;ได้ไหม|dâai mǎi|can I?',s9:'ขอ|khǎw|ask for;ดู|duu|look;หน่อย|nòi|a bit',
+n20:'ยี่|yîi|two (special form);สิบ|sìp|ten',h3:'ลูก|lûuk|child;ชาย|chaai|male',h5:'วัน|wan|day;นี้|níi|this',h8:'ร้อน|ráwn|hot;มาก|mâak|very',h9:'ฝน|fǒn|rain;ตก|tòk|falls',
+b3:'ลม|lom|wind;แรง|raeng|strong',b5:'ดำ|dam|dive (also: black);น้ำ|náam|water',b6:'ว่าย|wâai|swim strokes;น้ำ|náam|water'};
+// Short tutor notes
+const TIP={g1:'POLITE',g3:'The Thai attitude in three words. You will hear it all day, every day.',g5:'ไหม (mǎi) at the end turns any sentence into a yes/no question.',
+g14:'หน่อย (nòi) softens a request, a bit like adding "please".',g16:'Ask this one politely and slowly. Most people will happily try.',g10:'Borrowed from English "check bill". Or make a writing-in-the-air gesture.',
+f12:'Literally "go back home". It is how you ask for takeaway.',f2:'Point and say this. It works in every market and food stall.',s2:'ไป (pai) after a describing word means "too": แพงไป = too expensive.',
+s3:'Fine at markets and with taxis. Not in shops with price tags.',t12:'Your home area in Phuket.',n1:'Numbers come up constantly: prices, times, bus fares.',n20:'Twenty is the odd one: ยี่ (yîi), not สอง.',
+h2:'HUSBANDWIFE',b5:'ดำน้ำ literally means "go black into the water".',g12:'Thai builds lots of feelings with ใจ (heart): เข้าใจ is "the heart enters".'};
+// Why each tone-drill word has its tone
+const TWHY={'มา':'ม is low class, the syllable is live (long vowel) and has no tone mark, so it is mid.','ม้า':'ม is low class with ◌้ (mái thoo), so it is high.','หมา':'The silent ห in front makes ม act high class. High class + live + no mark = rising.',
+'ปา':'ป is mid class, live, no mark, so it is mid.','ป่า':'ป is mid class with ◌่ (mái èek), so it is low.','ป้า':'ป is mid class with ◌้ (mái thoo), so it is falling.',
+'ไม่':'ม is low class with ◌่ (mái èek), so it is falling.','ใหม่':'The silent ห makes ม high class. High class + ◌่ = low.','ไม้':'ม is low class with ◌้, so it is high.','ไหม':'The silent ห makes ม high class. High + live + no mark = rising.',
+'ข้าว':'ข is high class with ◌้, so it is falling.','ขาว':'ข is high class, live, no mark, so it is rising.','ข่าว':'ข is high class with ◌่, so it is low.',
+'เข้า':'ข is high class with ◌้, so it is falling.','เขา':'ข is high class, live, no mark, so it is rising.','เสือ':'ส is high class, live, no mark, so it is rising.',
+'เสื้อ':'ส is high class with ◌้, so it is falling.','เสื่อ':'ส is high class with ◌่, so it is low.','ใกล้':'ก is mid class with ◌้, so it is falling.','ไกล':'ก is mid class, live, no mark, so it is mid.',
+'สวย':'ส is high class, live, no mark, so it is rising.','ซวย':'ซ is low class, live, no mark, so it is mid. Same sound as สวย, very different meaning!','ไก่':'ก is mid class with ◌่, so it is low.',
+'ไข่':'ข is high class with ◌่, so it is low.','น้ำ':'น is low class with ◌้, so it is high.','ร้อน':'ร is low class with ◌้, so it is high.','ช้าง':'ช is low class with ◌้, so it is high.',
+'ห้า':'ห is high class with ◌้, so it is falling.','สาม':'ส is high class, live (ends in m), no mark, so it is rising.','ดี':'ด is mid class, live, no mark, so it is mid.','ปลา':'ป is mid class, live, no mark, so it is mid.',
+'หก':'ห is high class and the syllable is dead (short, ends in k), so it is low.','พ่อ':'พ is low class with ◌่, so it is falling.','แม่':'ม is low class with ◌่, so it is falling.',
+'รัก':'ร is low class, dead syllable with a short vowel, so it is high.','ลิง':'ล is low class, live (ends in ng), no mark, so it is mid.'};
+const RHYME={M:'Mid class rhyme every Thai child learns: ไก่ จิก เด็ก ตาย บน ปาก โอ่ง. Its first letters, ก จ ด ต บ ป อ, are the mid class.',
+H:'High class rhyme: ผี ฝาก ถุง ข้าว สาร ให้ ฉัน ("a ghost leaves a bag of rice with me"). ผ ฝ ถ ข ส ห ฉ are high class.',
+L:'Low class is everything that isn\'t in the mid or high rhymes. It is the biggest group.'};
+const PEOPLE={ant:{name:'Ant',thName:'แอนท์',sex:'m'},jules:{name:'Jules',thName:'จูลส์',sex:'f'},nate:{name:'Nate',thName:'เนท',sex:'m'}};
+
+/* ---------------- PERSONALISE (ครับ/ค่ะ, ผม/ฉัน, names) ---------------- */
+const fem=()=>S.settings.sex==='f';
+function P(p){if(!p)return p;const q=/\?\s*$/.test(p.en);let th=p.th,rom=p.rom,en=p.en;
+  const nm=S.settings.name||'Ant',thn=S.settings.thName||nm;
+  if(p.id==='g7'){th=(fem()?'ฉัน':'ผม')+'ชื่อ'+thn;rom=(fem()?'chǎn':'phǒm')+' chûue '+nm;en='My name is '+nm}
+  if(fem()){th=th.replace(/ครับ/g,q?'คะ':'ค่ะ').replace(/^ผม/,'ฉัน');rom=rom.replace(/khráp/g,q?'khá':'khâ').replace(/^phǒm/,'chǎn');en=en.replace('(said by a man)','(said by a woman)');
+    if(p.id==='h2'){th='สามี';rom='sǎa-mii';en='Husband'}}
+  return {...p,th,rom,en}}
+function parts(p){const b=BREAK[p.id];if(!b)return [];const q=/\?\s*$/.test(p.en);
+  return b.split(';').map(x=>{if(x==='ครับ')return fem()?[q?'คะ':'ค่ะ',q?'khá':'khâ','polite ending (women)']:['ครับ','khráp','polite ending (men)'];
+    if(x==='ผม')return fem()?['ฉัน','chǎn','I (women)']:['ผม','phǒm','I (men)'];if(x==='NAME')return [S.settings.thName||S.settings.name,S.settings.name,'your name'];return x.split('|')})}
+function tip(p){const t=TIP[p.id];if(!t)return '';if(t==='POLITE')return fem()?'Women end polite sentences with ค่ะ (khâ), or คะ (khá) for questions. Men say ครับ (khráp). Use it with anyone you don\'t know well.':'Men end polite sentences with ครับ (khráp). Women say ค่ะ (khâ). Use it with anyone you don\'t know well.';
+  if(t==='HUSBANDWIFE')return fem()?'In everyday speech people often say แฟน (faen), which means partner.':'ภรรยา is the formal word. In everyday speech people often say แฟน (faen), partner.';return t}
+const partsHtml=p=>{const a=parts(p);return a.length>1?`<div class="parts">${a.map(([t,r,m])=>`<button class="part" data-say="${esc(t)}"><span class="thai">${esc(t)}</span><span class="r">${esc(r)}</span><span class="m">${esc(m)}</span></button>`).join('')}</div>`:''};
+let hold={};   // cards to bring back a few cards later (just learned, or missed)
+function holdTick(){for(const k in hold){hold[k]--;if(hold[k]<=0)delete hold[k]}}
+
 /* ---------------- STATE & SYNC ---------------- */
 const today=()=>new Date().toLocaleDateString('en-CA');
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toLocaleDateString('en-CA')};
-const fresh=()=>({v:1,t:0,cards:{},letters:{},days:{},tone:{r:0,n:0},settings:{newPerDay:10,rate:.8,dir:'th-en',cat:'All'}});
+const fresh=()=>({v:1,t:0,cards:{},letters:{},taught:{},days:{},tone:{r:0,n:0},settings:{newPerDay:10,rate:.8,dir:'th-en',cat:'All'}});
 let S=fresh();
 try{const l=JSON.parse(localStorage.getItem('learnThai')||'null');if(l&&l.v)S={...fresh(),...l}}catch(e){}
-const APP_VERSION='2026-12-02.5';
+const APP_VERSION='2026-12-02.6';
 const C=window.THAI_CONFIG||{};
-(function(){const m=location.hash.match(/^#(?:[a-z]+\.)?([A-Za-z0-9]{24,64})$/);if(m){try{localStorage.setItem('learnThai.key',m[1])}catch(e){}}})();
+(function(){const m=location.hash.match(/^#(?:([a-z]+)\.)?([A-Za-z0-9]{24,64})$/);if(m){try{const old=localStorage.getItem('learnThai.key');
+  if(old&&old!==m[2]){localStorage.removeItem('learnThai');S=fresh()}   // a different person's link: start clean, then load theirs
+  localStorage.setItem('learnThai.key',m[2]);if(m[1])localStorage.setItem('learnThai.who',m[1])}catch(e){}}})();
+let WHO=null;try{WHO=localStorage.getItem('learnThai.who')}catch(e){}
+function applyPerson(k){const x=PEOPLE[k];if(!x)return;Object.assign(S.settings,x);save()}
 let KEY=null;try{KEY=localStorage.getItem('learnThai.key')}catch(e){}
 if(!KEY){const m=location.hash.match(/([A-Za-z0-9]{24,64})$/);if(m)KEY=m[1]}
 let saveTimer=null;
 const syncEl=document.getElementById('syncState');
+function introduce(p){S.cards[p.id]={e:2.5,i:0,r:0,d:today()};D().newSeen++;holdTick();hold[p.id]=3;save()}
 function D(){const k=today();return S.days[k]||(S.days[k]={srs:0,newSeen:0,script:0,tones:0,listen:0,read:0,spoken:0,said:0})}
 async function rpc(fn,body){const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({p_key:KEY,...body})});
   if(!r.ok)throw new Error('HTTP '+r.status);return r.json().catch(()=>null)}
@@ -371,7 +443,7 @@ function save(){S.t=Date.now();try{localStorage.setItem('learnThai',JSON.stringi
   saveTimer=setTimeout(async()=>{try{await rpc('thai_put',{p_data:S,p_t:S.t});syncEl.textContent='Synced ✓'}catch(e){syncEl.textContent='Offline — saved here'}},1200)}
 async function pull(){if(!KEY||!C.url){syncEl.textContent=KEY?'Saved on this device':'Not linked — saved here';return}
   try{const r=await rpc('thai_get',{});
-    if(r&&r.t>S.t){S={...fresh(),...r.data};try{localStorage.setItem('learnThai',JSON.stringify(S))}catch(e){};render()}
+    if(r&&r.t>S.t){S={...fresh(),...r.data};if(!S.taught)S.taught={};try{localStorage.setItem('learnThai',JSON.stringify(S))}catch(e){};render()}
     else if(S.t>(r?r.t:0)){save();return}
     syncEl.textContent='Synced ✓'}catch(e){syncEl.textContent='Offline — saved here'}}
 pull();
@@ -454,15 +526,19 @@ function queue(){const t=today();const dd=D();const cat=S.settings.cat;
   const due=pool.filter(p=>S.cards[p.id]&&S.cards[p.id].d<=t);
   const left=Math.max(0,S.settings.newPerDay-dd.newSeen);
   const nw=pool.filter(p=>!S.cards[p.id]).slice(0,left);
-  return due.concat(nw)}
+  const all=due.concat(nw);const later=all.filter(p=>hold[p.id]),now=all.filter(p=>!hold[p.id]);
+  return now.concat(later).map(P)}
 function grade(p,g){const c=S.cards[p.id]||{e:2.5,i:0,r:0,d:today()};const isNew=!S.cards[p.id];
   if(g===0){c.r=0;c.i=0;c.e=Math.max(1.3,c.e-.2);c.d=today()}
   else{c.r++;c.i=c.r===1?(g===3?3:1):c.r===2?(g===1?2:g===3?6:3):Math.round(c.i*c.e*(g===1?.8:g===3?1.3:1));c.e=Math.max(1.3,c.e+(g===1?-.15:g===3?.15:0));c.d=addDays(today(),c.i)}
-  S.cards[p.id]=c;const dd=D();if(isNew)dd.newSeen++;dd.srs++;save()}
+  S.cards[p.id]=c;const dd=D();if(isNew)dd.newSeen++;dd.srs++;holdTick();if(g===0)hold[p.id]=3;save()}
 
 /* ---------------- VIEWS ---------------- */
 let cur='today';
 const views={
+welcome(){return `<div class="card"><h2>Who's learning?</h2><p class="mute small" style="margin-top:0">Each person gets their own progress, and the phrases change to suit you: men end polite sentences with ครับ, women with ค่ะ.</p>
+  <div class="who">${Object.entries(PEOPLE).map(([k,x])=>`<button data-person="${k}"><b>${x.name}</b> <span class="thai">${x.thName} · ${x.sex==='f'?'ค่ะ':'ครับ'}</span></button>`).join('')}
+  <button data-person="other"><b>Someone else</b></button></div></div>`},
 today(){const ph=phase();const dd=D();const q=queue().length;const dow=new Date().getDay();const L=LISTEN[ph.k][dow];
   const wk=Math.max(0,Math.floor((new Date()-START)/(7*864e5)));const book=BECKER[Math.min(wk,BECKER.length-1)];
   const nextGroup=GROUPS.find(g=>g.list.some(x=>(S.letters[x.id]||0)<3))||GROUPS[0];
@@ -485,16 +561,25 @@ phrases(){const q=queue();const cats=['All',...new Set(PHR.map(p=>p.cat))];
   const ctl=`<div class="row2" style="align-items:center;margin-bottom:12px"><select id="cat" aria-label="Category">${cats.map(c=>`<option ${c===S.settings.cat?'selected':''}>${c}</option>`).join('')}</select>
    <div class="seg" role="group" aria-label="Direction"><button data-dir="th-en" aria-pressed="${S.settings.dir==='th-en'}">Thai → English</button><button data-dir="en-th" aria-pressed="${S.settings.dir==='en-th'}">English → Thai</button></div></div>`;
   if(!q.length)return ctl+`<div class="card flash"><h2>All done for now 🎉</h2><p class="mute">${D().srs} reviews today. New cards unlock tomorrow, or raise the daily limit in Progress.</p><button data-go="browse">Browse all phrases</button></div>`;
-  const p=q[0];const front=S.settings.dir==='th-en'?`<div class="thai big">${esc(p.th)}</div>`:`<div class="en">${esc(p.en)}</div>`;
+  const p=q[0];
+  if(!S.cards[p.id])return ctl+`<div class="card flash intro pop" id="fc"><span class="lbl">New phrase · ${q.length} to go</span>
+   <div class="en" style="font-size:22px">${esc(p.en)}</div><div class="thai big">${esc(p.th)}</div><div class="rom">${esc(p.rom)}</div>
+   ${partsHtml(p)}
+   <div class="sayrow"><button class="speak" data-say="${esc(p.th)}" data-slow="1" aria-label="Hear it slowly, word by word">🐢</button><button class="speak" data-say="${esc(p.th)}" data-en="${esc(p.en)}" aria-label="Hear it">🔊</button><button class="speed" id="speed" aria-label="Speech speed">${S.settings.rate}×</button></div>
+   ${tip(p)?`<div class="tip">💡 ${esc(tip(p))}</div>`:''}
+   ${SR?`<button class="mic" id="mic">🎤 Say it back</button><div class="heard" id="heard" aria-live="polite"></div>`:''}
+   <button class="primary" data-intro="${p.id}">Got it, next ▸</button>
+   <div class="small mute">You'll be tested on it in a few cards.</div></div>`;
+  const front=S.settings.dir==='th-en'?`<div class="thai big">${esc(p.th)}</div>`:`<div class="en">${esc(p.en)}</div>`;
   const isNew=!S.cards[p.id];
   return ctl+`<div class="card flash pop" id="fc"><span class="tag">${esc(p.cat)}${isNew?' · new':''} · ${q.length} left</span>${front}
    <div class="sayrow"><button class="speak" data-say="${esc(p.th)}" data-slow="1" aria-label="Hear it slowly, word by word">🐢</button><button class="speak" data-say="${esc(p.th)}" data-en="${esc(p.en)}" aria-label="Hear it">🔊</button><button class="speed" id="speed" aria-label="Speech speed">${S.settings.rate}×</button></div>
    ${SR?`<button class="mic" id="mic">🎤 Say it in Thai</button><div class="heard" id="heard" aria-live="polite"></div>`:''}
-   <div id="back" class="hidden"><div class="thai big">${S.settings.dir==='en-th'?esc(p.th):''}</div><div class="rom">${esc(p.rom)}</div><div class="en">${S.settings.dir==='th-en'?esc(p.en):''}</div></div>
+   <div id="back" class="hidden"><div class="thai big">${S.settings.dir==='en-th'?esc(p.th):''}</div><div class="rom">${esc(p.rom)}</div><div class="en">${S.settings.dir==='th-en'?esc(p.en):''}</div>${partsHtml(p)}</div>
    <button class="primary" id="show">Show answer</button>
-   <div class="grades hidden" id="grades"><button data-g="0">Again<small>now</small></button><button data-g="1">Hard</button><button data-g="2">Good</button><button data-g="3">Easy</button></div></div>`},
+   <div class="grades hidden" id="grades"><button data-g="0">Again<small>soon</small></button><button data-g="1">Hard</button><button data-g="2">Good</button><button data-g="3">Easy</button></div></div>`},
 
-browse(){return `<button data-go="phrases">← Back to flashcards</button><div class="card" style="margin-top:12px">${[...new Set(PHR.map(p=>p.cat))].map(c=>`<h3 style="margin-top:12px">${c}</h3>`+PHR.filter(p=>p.cat===c).map(p=>`<div class="task"><button class="speak" style="width:40px;height:40px;font-size:17px" data-say="${esc(p.th)}" data-en="${esc(p.en)}" aria-label="Hear">🔊</button><div class="body"><b class="thai" style="font-size:20px">${esc(p.th)}</b><span class="mute small">${esc(p.rom)} — ${esc(p.en)}</span></div></div>`).join('')).join('')}</div>`},
+browse(){return `<button data-go="phrases">← Back to flashcards</button><div class="card" style="margin-top:12px">${[...new Set(PHR.map(p=>p.cat))].map(c=>`<h3 style="margin-top:12px">${c}</h3>`+PHR.filter(p=>p.cat===c).map(P).map(p=>`<div class="task"><button class="speak" style="width:40px;height:40px;font-size:17px" data-say="${esc(p.th)}" data-en="${esc(p.en)}" aria-label="Hear">🔊</button><div class="body"><b class="thai" style="font-size:20px">${esc(p.th)}</b><span class="mute small">${esc(p.rom)} — ${esc(p.en)}</span></div></div>`).join('')).join('')}</div>`},
 
 tones(){const acc=S.tone.n?Math.round(100*S.tone.r/S.tone.n):0;
   return `${voiceWarn()}<div class="card"><h2>Hear it, pick the tone</h2><p class="mute small" style="margin-top:0">Thai has five tones. The same sound with a different tone is a different word — มา (come), ม้า (horse), หมา (dog).</p>
@@ -507,10 +592,20 @@ tones(){const acc=S.tone.n?Math.round(100*S.tone.r/S.tone.n):0;
 script(){const m=x=>(S.letters[x.id]||0)>=3;const next=GROUPS.find(g=>g.list.some(x=>!m(x)))||GROUPS[0];
   return `<div class="card"><h2>Reading Thai</h2><p class="mute small" style="margin-top:0">Seven lessons. Tap a lesson to start it. The letters under each lesson are for browsing: tap one to hear it and see its name. Underline colour shows the class: <span style="color:var(--mid)">■ mid</span> <span style="color:var(--coral)">■ high</span> <span style="color:var(--sea)">■ low</span>. A green dot means mastered.</p></div>
   ${GROUPS.map((g,i)=>{const done=g.list.filter(m).length;const up=g===next;return `<div class="card">
-   <button class="lesson ${up?'up':''}" data-quiz="${g.id}"><span class="lnum">${i+1}</span><span class="ltxt"><b>${g.name}</b><span class="small">${up?'Up next · ':''}${done}/${g.list.length} mastered</span><span class="bar"><i style="width:${100*done/g.list.length}%"></i></span></span><span class="lgo">▶ Start</span></button>
+   <button class="lesson ${up?'up':''}" data-quiz="${g.id}"><span class="lnum">${i+1}</span><span class="ltxt"><b>${g.name}</b><span class="small">${up?'Up next · ':''}${done}/${g.list.length} mastered</span><span class="bar"><i style="width:${100*done/g.list.length}%"></i></span></span><span class="lgo">${g.list.every(x=>S.taught&&S.taught[x.id])?'▶ Practise':'▶ Learn'}</span></button>
    <p class="small mute" style="margin:10px 0 6px">${g.note}</p>
    <div class="small mute" style="margin-bottom:6px">Letters in this lesson (tap to hear):</div>
    <div class="letters browse">${g.list.map(x=>`<button class="${x.cls||''}" data-letter="${x.id}" aria-label="Hear ${esc(x.ch)}">${esc(x.ch)}${m(x)?'<span class="dot"></span>':''}</button>`).join('')}</div></div>`}).join('')}`},
+
+teach(){const g=GROUPS.find(y=>y.id===Q.g);const x=Q.teach[Q.ti];const last=Q.ti===Q.teach.length-1;const cl={M:'Mid class',H:'High class',L:'Low class'};
+  const head=`<button data-go="script">← Script</button><div class="card flash intro pop" style="margin-top:12px"><span class="lbl">${esc(g.name)} · new ${x.cls?'letter':'vowel'} ${Q.ti+1} of ${Q.teach.length}</span>`;
+  const next=`<button class="primary" data-teach="next">${last?'Now let\'s practise ▸':'Next ▸'}</button>`;
+  if(x.cls)return head+`<div class="thai huge">${esc(x.ch)}</div><button class="speak" data-say="${esc(x.name)}" aria-label="Hear">🔊</button>
+   <div class="thai big" style="font-size:30px">${esc(x.name)}</div><div class="rom">${esc(x.rom)}</div>
+   <div class="tip">💡 Every letter has a picture word to remember it by: ${esc(x.ch)} is "${esc(x.rom.split(' ')[0])}" as in <b>${esc(x.rom.split(' ').slice(1).join(' '))}</b>, ${esc(x.mean)}. At the start of a word it sounds like <b>${esc(x.ini)}</b>${x.fin!=='–'&&x.fin!==x.ini?`, at the end like <b>${esc(x.fin)}</b>`:''}.</div>
+   <div class="row2" style="justify-content:center"><span class="tag">${cl[x.cls]}</span></div><div class="small mute" style="text-align:left">${esc(RHYME[x.cls])}</div>${next}</div>`;
+  return head+`<div class="thai huge">${esc(x.ch)}</div><button class="speak" data-say="${esc(x.ch)}" aria-label="Hear">🔊</button><div class="rom">g + ${esc(x.snd)}</div>
+   <div class="tip">💡 Vowels are shown here on ก (g). The dash-shaped marks go before, after, above or below the consonant, and this is a <b>${x.len}</b> vowel: ${x.len==='long'?'hold it':'keep it short and clipped'}.</div>${next}</div>`},
 
 letter(){const x=[...CONS,...VOW].find(y=>y.id===curLetter);const cl={M:'Mid class',H:'High class',L:'Low class'};
   if(x.cls)return `<button data-go="script">← Script</button><div class="card flash pop" style="margin-top:12px"><div class="thai huge">${esc(x.ch)}</div><button class="speak" data-say="${esc(x.name)}" aria-label="Hear">🔊</button><div class="thai big" style="font-size:30px">${esc(x.name)}</div><div class="rom">${esc(x.rom)}</div><div class="en">“${esc(x.mean)}”</div>
@@ -523,7 +618,7 @@ quiz(){const g=GROUPS.find(y=>y.id===Q.g);const x=Q.items[Q.i];const ask=Q.ask[Q
   else if(ask==='cls'){prompt='Which class is it?';opts=['Mid','High','Low']}
   else{prompt='What sound does it make at the start?';opts=shuffle([x.ini,...pick([...new Set(CONS.map(c=>c.ini))],3,x.ini)])}
   return `<button data-go="script">← Stop quiz</button><div class="card flash pop" style="margin-top:12px"><span class="tag">${esc(g.name)} · ${Q.i+1}/${Q.items.length} · ${Q.right} right</span><div class="thai huge">${esc(x.ch)}</div><div>${prompt}</div>
-   <div class="grid4">${opts.map(o=>`<button class="opt" data-ans="${esc(o)}">${esc(o)}</button>`).join('')}</div><div id="qfb" class="small mute" style="min-height:24px"></div></div>`},
+   <div class="grid4">${opts.map(o=>`<button class="opt" data-ans="${esc(o)}">${esc(o)}</button>`).join('')}</div><div id="qfb" style="min-height:24px"></div></div>`},
 
 progress(){const t=today();const learned=Object.values(S.cards).filter(c=>c.r>0).length;const mature=Object.values(S.cards).filter(c=>c.i>=21).length;
   const lm=[...CONS,...VOW].filter(x=>(S.letters[x.id]||0)>=3).length;const acc=S.tone.n?Math.round(100*S.tone.r/S.tone.n)+'%':'–';
@@ -531,25 +626,34 @@ progress(){const t=today();const learned=Object.values(S.cards).filter(c=>c.r>0)
   return `<div class="stats"><div class="stat"><b>${streak()}</b>day streak</div><div class="stat"><b>${learned}/${PHR.length}</b>phrases learning</div><div class="stat"><b>${lm}/${CONS.length+VOW.length}</b>letters &amp; vowels mastered</div><div class="stat"><b>${acc}</b>tone accuracy</div></div>
   <div class="card" style="margin-top:16px"><h3>Last 14 days</h3><div class="days">${vals.map((v,i)=>`<i class="${v?'':'z'}" style="height:${Math.max(3,90*v/mx)}px" title="${last[i]}: ${v}"></i>`).join('')}</div><div class="row2 small mute" style="justify-content:space-between;margin-top:4px"><span>${last[0].slice(5)}</span><span>today</span></div>
    <p class="small mute">${mature} phrases are long-term (reviewed at 3+ week gaps).</p></div>
-  <div class="card"><h3>Settings</h3>
+  <div class="card"><h3>Settings</h3><p class="small" style="margin-top:0">Learning as <b>${esc(S.settings.name||'')}</b> (${fem()?'ค่ะ':'ครับ'}) · <button class="ghost" data-go="welcome" style="min-height:32px;padding:2px 10px;font-size:14px">Change</button></p>
    <label class="small">New phrases per day: <b id="npdv">${S.settings.newPerDay}</b></label><input type="range" id="npd" min="3" max="25" value="${S.settings.newPerDay}" style="width:100%">
    <label class="small">Speech speed: <b id="ratev">${S.settings.rate}</b></label><input type="range" id="rate" min="0.5" max="1.2" step="0.1" value="${S.settings.rate}" style="width:100%">
-   <div class="row2" style="margin-top:8px"><button data-say="สวัสดีครับ ยินดีที่ได้รู้จัก">Test voice 🔊</button><button id="reset" class="ghost">Reset all progress…</button></div>
+   <div class="row2" style="margin-top:8px"><button data-say="${fem()?'สวัสดีค่ะ':'สวัสดีครับ'} ยินดีที่ได้รู้จัก">Test voice 🔊</button><button id="reset" class="ghost">Reset all progress…</button></div>
    <p class="small mute">Progress syncs to your own Supabase store (ant-data) through your private link, so it follows you between iPhone and laptop. Version ${APP_VERSION}. ${thVoice?'Thai voice: '+esc(thVoice.name):'No Thai voice installed on this device.'}</p></div>`}
 };
 
 /* ---------------- QUIZ STATE ---------------- */
 let Q=null,curLetter=null,TQ=null,answered=false;
 function startQuiz(gid){const g=GROUPS.find(y=>y.id===gid);const items=shuffle(g.list).concat(shuffle(g.list)).slice(0,10);
-  Q={g:gid,items,ask:items.map(()=>Math.random()<.5?'cls':'ini'),i:0,right:0};answered=false;show('quiz')}
-function nextTone(){TQ=TW[Math.floor(Math.random()*TW.length)];answered=false;
-  const box=$('#tq');if(!box)return;box.innerHTML=`<button class="speak" style="width:84px;height:84px;font-size:34px" data-say="${esc(TQ.th)}" aria-label="Play word">🔊</button><div class="mute small">Tap to hear, then pick the tone</div><div id="treveal" class="hidden"><div class="thai big">${esc(TQ.th)}</div><div class="rom">${esc(TQ.rom)} — ${esc(TQ.en)}</div></div>`;
+  Q={g:gid,items,ask:items.map(()=>Math.random()<.5?'cls':'ini'),i:0,right:0};answered=false;
+  if(!S.taught)S.taught={};const unseen=g.list.filter(x=>!S.taught[x.id]);
+  if(unseen.length){Q.teach=unseen;Q.ti=0;show('teach');const x=unseen[0];speak(x.name||x.ch);return}
+  show('quiz')}
+let toneRetry=[],toneCount=0;
+function nextTone(){toneCount++;const r=toneRetry.findIndex(x=>x.at<=toneCount);
+  if(r>=0){TQ=toneRetry[r].w;toneRetry.splice(r,1)}else TQ=TW[Math.floor(Math.random()*TW.length)];answered=false;
+  const box=$('#tq');if(!box)return;box.innerHTML=`<button class="speak" style="width:84px;height:84px;font-size:34px" data-say="${esc(TQ.th)}" aria-label="Play word">🔊</button><div class="mute small">Tap to hear, then pick the tone</div><div id="treveal" class="hidden"><div class="thai big">${esc(TQ.th)}</div><div class="rom">${esc(TQ.rom)} — ${esc(TQ.en)}</div><div id="twhy"></div></div>`;
   document.querySelectorAll('[data-tone]').forEach(b=>b.classList.remove('right','wrong'));setTimeout(()=>speak(TQ.th),250)}
+
+function advanceQuiz(){if(cur!=='quiz'||!Q)return;Q.i++;answered=false;
+  if(Q.i>=Q.items.length){D().script++;save();V.innerHTML=`<div class="card flash pop"><h2>${Q.right}/${Q.items.length} right</h2><p class="mute">${Q.right>=Q.items.length*.8?'Great work. Letters you get right three times are marked mastered.':'Keep going. Repetition is how the shapes stick, and the ones you missed will keep coming back.'}</p><div class="row2" style="justify-content:center"><button class="primary" data-quiz="${Q.g}">Again</button><button data-go="script">Back to Script</button><button data-go="today">Today</button></div></div>`;updatePill()}
+  else{save();render()}}
 
 /* ---------------- RENDER & EVENTS ---------------- */
 function show(v){cur=v;render();window.scrollTo(0,0)}
-function render(){if(stopListen)stopListen(true);V.innerHTML=views[cur]();updatePill();
-  const tab={browse:'phrases',letter:'script',quiz:'script'}[cur]||cur;
+function render(){if(stopListen)stopListen(true);if(!S.settings.name&&cur!=='welcome'){if(PEOPLE[WHO]){Object.assign(S.settings,PEOPLE[WHO])}else cur='welcome'}V.innerHTML=views[cur]();updatePill();
+  const tab={browse:'phrases',letter:'script',quiz:'script',teach:'script',welcome:'today'}[cur]||cur;
   document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(cur==='tones')nextTone()}
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.tab)});
@@ -558,6 +662,11 @@ V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.say){const bk=$('#back');const revealed=S.settings.dir==='en-th'||(bk&&!bk.classList.contains('hidden'))||cur==='browse';
     speak(b.dataset.say,{slow:!!b.dataset.slow,en:b.dataset.en&&revealed?b.dataset.en:''});return}
   if(b.dataset.go){show(b.dataset.go);return}
+  if(b.dataset.person){if(b.dataset.person==='other'){const n=(prompt('Your first name?')||'').trim();if(!n)return;const f=confirm('Should the phrases use the women\'s polite ending ค่ะ?\n\nOK = ค่ะ (women)   Cancel = ครับ (men)');
+      Object.assign(S.settings,{name:n,thName:n,sex:f?'f':'m'});save()}else applyPerson(b.dataset.person);show('today');return}
+  if(b.dataset.intro){const p=queue()[0];if(p&&p.id===b.dataset.intro)introduce(p);render();return}
+  if(b.dataset.teach){S.taught[Q.teach[Q.ti].id]=1;save();if(Q.ti<Q.teach.length-1){Q.ti++;render();window.scrollTo(0,0);const x=Q.teach[Q.ti];speak(x.name||x.ch)}else{Q.teach=null;show('quiz')}return}
+  if(b.id==='qnext'){advanceQuiz();return}
   if(b.id==='mic'){const p=queue()[0];if(p)listenFor(p);return}
   if(b.id==='show'){$('#back').classList.remove('hidden');$('#grades').classList.remove('hidden');b.classList.add('hidden');if(S.settings.dir==='en-th')speak(queue()[0].th);return}
   if(b.dataset.g){if(stopListen)stopListen(true);const p=queue()[0];grade(p,+b.dataset.g);render();return}
@@ -568,14 +677,21 @@ V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tone!==undefined&&TQ){if(answered){nextTone();return}answered=true;const ok=+b.dataset.tone===TQ.t;
     b.classList.add(ok?'right':'wrong');if(!ok)document.querySelector(`[data-tone="${TQ.t}"]`).classList.add('right');
     S.tone.n++;if(ok)S.tone.r++;D().tones++;save();updatePill();$('#treveal').classList.remove('hidden');
-    const s=$('#tq .mute');if(s)s.textContent=(ok?'Correct! ':'It was '+TONES[TQ.t].n+'. ')+'Tap any tone button for the next word';return}
+    const s=$('#tq .mute');if(s)s.textContent=(ok?'Correct! ':'')+'Tap any tone button for the next word';
+    const why=$('#twhy');if(why){const pk=TONES[+b.dataset.tone],rt=TONES[TQ.t];
+      why.innerHTML=`<div class="${ok?'tip':'why'}">${ok?'✓ ':`You picked <b>${pk.n}</b> (${esc(pk.d.toLowerCase())}). This one is <b>${rt.n}</b>: ${esc(rt.d.toLowerCase())}.<br>`}${esc(TWHY[TQ.th]||'')}${ok?'':'<br>It will come back again in a moment.'}</div>`}
+    if(!ok)toneRetry.push({w:TQ,at:toneCount+3});return}
   if(b.dataset.ans!==undefined&&Q){if(answered)return;answered=true;const g=GROUPS.find(y=>y.id===Q.g);const x=Q.items[Q.i];
     const correct=g.vow?x.snd:Q.ask[Q.i]==='cls'?{M:'Mid',H:'High',L:'Low'}[x.cls]:x.ini;const ok=b.dataset.ans===correct;
     b.classList.add(ok?'right':'wrong');if(!ok)document.querySelectorAll('[data-ans]').forEach(o=>{if(o.dataset.ans===correct)o.classList.add('right')});
     S.letters[x.id]=ok?Math.min(5,(S.letters[x.id]||0)+1):Math.max(0,(S.letters[x.id]||0)-1);if(ok)Q.right++;
-    $('#qfb').textContent=x.cls?`${x.ch} = ${x.name} (${x.rom}) · ${{M:'mid',H:'high',L:'low'}[x.cls]} class · starts “${x.ini}”`:`${x.ch} = g + ${x.snd}`;
+    const fb=$('#qfb');const basic=x.cls?`${x.ch} = ${x.name} (${x.rom}), ${{M:'mid',H:'high',L:'low'}[x.cls]} class, starts “${x.ini}”`:`${x.ch} = g + ${x.snd}`;
     speak(x.name||x.ch);
-    setTimeout(()=>{Q.i++;answered=false;if(Q.i>=Q.items.length){D().script++;save();V.innerHTML=`<div class="card flash pop"><h2>${Q.right}/${Q.items.length} right</h2><p class="mute">${Q.right>=8?'Great work — letters you get right three times are marked mastered.':'Keep going — repetition is how the shapes stick.'}</p><div class="row2" style="justify-content:center"><button class="primary" data-quiz="${Q.g}">Again</button><button data-go="script">Back to Script</button><button data-go="today">Today</button></div></div>`;updatePill()}else{save();render()}},1400);return}
+    if(ok){fb.innerHTML=`<div class="small mute">✓ ${esc(basic)}</div>`;setTimeout(advanceQuiz,1300);return}
+    const why=!x.cls?`It's the ${x.len} vowel “${x.snd}”. Tap 🔊 on the letter screen to hear it again.`:Q.ask[Q.i]==='cls'?RHYME[x.cls]:`Its name gives the sound away: ${x.name} (${x.rom}) starts with “${x.ini}”, as in ${x.mean}.`;
+    fb.innerHTML=`<div class="why"><b>${esc(basic)}</b><br>${esc(why)}<br>It will come back again in this round.</div><button class="primary" id="qnext" style="margin-top:10px">Next ▸</button>`;
+    if(Q.items.length<16){const at=Math.min(Q.items.length,Q.i+3);Q.items.splice(at,0,x);Q.ask.splice(at,0,Q.ask[Q.i])}
+    return}
   if(b.id==='reset'){if(b.dataset.armed){S=fresh();save();render()}else{b.dataset.armed=1;b.textContent='Tap again to wipe everything'}return}
 });
 V.addEventListener('change',e=>{if(e.target.id==='cat'){S.settings.cat=e.target.value;save();render()}});
