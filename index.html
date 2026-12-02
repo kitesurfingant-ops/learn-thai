@@ -92,6 +92,9 @@ select{border-radius:10px;border:1px solid var(--line);background:var(--paper);c
 .seg button{flex:1;border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--sea);color:#fff}
 .mic{background:var(--coral);border-color:var(--coral);color:#fff;font-weight:600;align-self:center;min-width:170px}
 .mic[disabled]{opacity:.7}
+.ver{font-size:12px;padding:3px 10px;font-weight:600;letter-spacing:.02em}
+.live .st{font-size:14px;color:var(--mute);flex:none}
+.diag{font-size:13px;color:var(--mute);margin-top:6px}
 .heard{min-height:24px;font-size:16px}.heard b{font-size:18px}
 .heard .ok{color:var(--ok);font-weight:700}.heard .close{color:var(--high);font-weight:700}.heard .no{color:var(--coral);font-weight:700}
 .live{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:8px 14px;min-height:46px;width:100%;max-width:420px;align-self:center}
@@ -128,6 +131,7 @@ select{border-radius:10px;border:1px solid var(--line);background:var(--paper);c
   <h1>เรียนภาษาไทย <span style="font-size:15px;opacity:.8;font-family:Sarabun;font-weight:400">· Learn Thai</span></h1>
   <span class="pill" id="streakPill">🔥 0 days</span>
   <span class="sync" id="syncState">Saved on this device</span>
+  <span class="pill ver" id="appVer" title="App version">v…</span>
 </div></header>
 
 <main id="view"></main>
@@ -425,7 +429,8 @@ const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);r
 const fresh=()=>({v:1,t:0,cards:{},letters:{},taught:{},days:{},tone:{r:0,n:0},settings:{newPerDay:10,rate:.8,dir:'th-en',cat:'All'}});
 let S=fresh();
 try{const l=JSON.parse(localStorage.getItem('learnThai')||'null');if(l&&l.v)S={...fresh(),...l}}catch(e){}
-const APP_VERSION='2026-12-02.8';
+const APP_VERSION='2026-12-02.9';
+const APP_LABEL='v1.2';   // shown top right — bump with every release (v1.3, v1.4 …)
 const C=window.THAI_CONFIG||{};
 (function(){const m=location.hash.match(/^#(?:([a-z]+)\.)?([A-Za-z0-9]{24,64})$/);if(m){try{const old=localStorage.getItem('learnThai.key');
   if(old&&old!==m[2]){localStorage.removeItem('learnThai');S=fresh()}   // a different person's link: start clean, then load theirs
@@ -448,6 +453,7 @@ async function pull(){if(!KEY||!C.url){syncEl.textContent=KEY?'Saved on this dev
     if(r&&r.t>S.t){S={...fresh(),...r.data};if(!S.taught)S.taught={};try{localStorage.setItem('learnThai',JSON.stringify(S))}catch(e){};if(!stopListen)render()}
     else if(S.t>(r?r.t:0)){save();return}
     syncEl.textContent='Synced ✓'}catch(e){syncEl.textContent='Offline — saved here'}}
+try{document.getElementById('appVer').textContent=APP_LABEL}catch(e){}
 pull();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stopListen){pull();checkForUpdate()}});   // never interrupt the mic
 async function checkForUpdate(){if(cur==='quiz'||cur==='teach'||stopListen)return;try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -481,32 +487,55 @@ const normTh=s=>String(s).toLowerCase().replace(/(ครับ|คะ|ค่ะ|
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let prev=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
 function sim(heard,p){const t=normTh(p.th),h=normTh(heard);if(NUMDIG[p.id]&&h.replace(/[^0-9]/g,'')===NUMDIG[p.id])return 1;if(!t||!h)return 0;return Math.max(0,1-lev(t,h)/Math.max(t.length,h.length))}
 var recog=null,stopListen=null;
-// Live listening: shows words as they arrive, then checks automatically after a short pause (or when 🎤 is tapped again)
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+// Explain a mic that never opened, in plain words, with the raw reason for diagnosis
+function micHelp(code){
+  if(code==='not-allowed')return 'Microphone blocked for this site. iPhone: Settings › Apps › Safari › Microphone › Ask or Allow, then try again.';
+  if(code==='service-not-allowed')return IOS?'iPhone speech recognition is switched off. Turn on Siri (Settings › Siri) and Dictation (Settings › General › Keyboard › Enable Dictation).':'Speech recognition isn\'t allowed in this browser.';
+  if(code==='audio-capture')return 'No microphone available — another app (a call, voice notes, Claude voice) may be using it. Close it and try again.';
+  if(code==='network')return 'Speech check needs an internet connection.';
+  if(code==='language-not-supported')return 'This device can\'t recognise Thai speech yet. iPhone: Settings › General › Keyboard › Keyboards › Add Thai.';
+  return '';}
+// Live listening with clear stages: Starting mic → Listening, speak now → Hearing you → check
 function listenFor(p){if(!SR)return;const out=$('#heard'),btn=$('#mic');if(!out||!btn)return;
   if(stopListen){stopListen();return}   // second tap = "I'm done"
   try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}
-  out.innerHTML='<div class="live" id="live"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span><span class="txt thai" id="liveTxt"></span></div>';
-  const live=$('#live'),txt=$('#liveTxt'),wave=live.querySelector('.wave');
-  const r=new SR();recog=r;r.lang='th-TH';r.interimResults=true;r.maxAlternatives=5;r.continuous=true;
-  let done=false,heardText='',alts=[],quiet=null,cap=null,noSpeech=null;
+  out.innerHTML='<div class="live" id="live"><span class="wave idle"><i></i><i></i><i></i><i></i><i></i></span><span class="st" id="liveSt">Starting mic…</span><span class="txt thai" id="liveTxt"></span></div>';
+  const live=$('#live'),txt=$('#liveTxt'),wave=live.querySelector('.wave'),st=$('#liveSt');
+  const r=new SR();recog=r;r.lang='th-TH';r.interimResults=true;r.maxAlternatives=5;
+  r.continuous=!IOS;   // iOS Safari often ends a continuous session the moment it starts
+  let done=false,heardText='',alts=[],quiet=null,cap=null,noSpeech=null,opened=false,sound=false,err='';const t0=Date.now();
   btn.textContent='⏹ Done — check it';
-  const finish=(errMsg)=>{if(done)return;done=true;stopListen=null;recog=null;
+  const stage=t=>{if(st)st.textContent=t};
+  const finish=()=>{if(done)return;done=true;stopListen=null;recog=null;
     clearTimeout(quiet);clearTimeout(cap);clearTimeout(noSpeech);try{r.abort()}catch(e){}
     btn.textContent='🎤 Say it in Thai';wave.classList.add('idle');
-    if(errMsg&&!heardText){out.textContent=errMsg;return}
-    if(!heardText.trim()){out.textContent='Didn\'t hear anything — tap 🎤 and speak straight away.';return}
-    showVerdict(p,[heardText,...alts],out)};
+    if(heardText.trim()){showVerdict(p,[heardText,...alts],out);return}
+    let msg=micHelp(err);
+    if(!msg&&!opened)msg=(IOS&&STANDALONE)?'The microphone didn\'t open. iPhone home-screen apps often can\'t use speech recognition — open this app in Safari instead (same link) and try there.':'The microphone didn\'t open. Check the mic is allowed for this site and nothing else is using it, then try again.';
+    if(!msg)msg=sound?'Heard sound but couldn\'t make out Thai words — speak a little louder and closer.':'Mic was on but heard nothing — tap 🎤 and speak straight away.';
+    out.innerHTML='';const m=document.createElement('div');m.textContent=msg;
+    const d=document.createElement('div');d.className='diag';
+    d.textContent='Mic check: '+(opened?'opened':'didn\'t open')+' · sound '+(sound?'yes':'no')+' · '+(err||'no error')+' · '+((Date.now()-t0)/1000).toFixed(1)+' s'+(STANDALONE?' · home-screen app':'')+' · '+APP_LABEL;
+    out.append(m,d)};
   stopListen=(cancel)=>{if(cancel){done=true;stopListen=null;recog=null;clearTimeout(quiet);clearTimeout(cap);clearTimeout(noSpeech);try{r.abort()}catch(e){}return}finish()};
-  r.onresult=e=>{let t='';alts=[];
+  r.onstart=()=>{stage('Opening mic…')};
+  r.onaudiostart=()=>{opened=true;wave.classList.remove('idle');stage('Listening — speak now')};
+  r.onsoundstart=()=>{sound=true;stage('Hearing you…')};
+  r.onspeechstart=()=>{sound=true;stage('Hearing you…')};
+  r.onresult=e=>{let t='';alts=[];opened=true;
     for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)for(const a of e.results[i])alts.push(a.transcript)}
-    heardText=t;txt.textContent=t;txt.scrollLeft=txt.scrollWidth;live.classList.add('got');clearTimeout(noSpeech);
+    heardText=t;txt.textContent=t;txt.scrollLeft=txt.scrollWidth;live.classList.add('got');stage('');clearTimeout(noSpeech);
     clearTimeout(quiet);quiet=setTimeout(()=>finish(),1300)};   // 1.3 s of silence = finished
-  r.onerror=e=>{if(e.error==='aborted')return;
-    finish(e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone blocked — allow it for this site (iPhone: Settings › Apps › Safari › Microphone).':e.error==='no-speech'?'Didn\'t hear anything — tap 🎤 and speak straight away.':e.error==='network'?'Speech check needs an internet connection.':'Couldn\'t check that one ('+e.error+') — try again.')};
-  r.onend=()=>finish();
-  noSpeech=setTimeout(()=>finish(),7000);   // nothing heard at all
-  cap=setTimeout(()=>finish(),12000);       // hard limit
-  try{r.start()}catch(e){finish('Couldn\'t start the microphone — try again.')}}
+  r.onerror=e=>{if(e.error==='aborted')return;err=e.error||'error';if(e.error!=='no-speech')finish()};
+  r.onend=()=>{if(done)return;
+    // iOS single-shot mode: if it stopped after a result, check it; if it stopped early with the mic open, keep listening once more
+    if(!heardText&&opened&&!err&&Date.now()-t0<6000){try{r.start();return}catch(e){}}
+    finish()};
+  noSpeech=setTimeout(()=>finish(),8000);   // nothing heard at all
+  cap=setTimeout(()=>finish(),14000);       // hard limit
+  try{r.start()}catch(e){err='start-failed';finish()}}
 function showVerdict(p,cands,out){let best=-1,heard=cands[0]||'';
   for(const a of cands){const v=sim(a,p);if(v>best){best=v;heard=a}}
   const pct=Math.round(best*100);const [cls,msg]=best>=.85?['ok','✓ Spot on']:best>=.6?['close','≈ Close — listen and try again']:['no','✗ Not quite — tap 🔊 to hear it'];
@@ -633,7 +662,7 @@ progress(){const t=today();const learned=Object.values(S.cards).filter(c=>c.r>0)
    <label class="small">New phrases per day: <b id="npdv">${S.settings.newPerDay}</b></label><input type="range" id="npd" min="3" max="25" value="${S.settings.newPerDay}" style="width:100%">
    <label class="small">Speech speed: <b id="ratev">${S.settings.rate}</b></label><input type="range" id="rate" min="0.5" max="1.2" step="0.1" value="${S.settings.rate}" style="width:100%">
    <div class="row2" style="margin-top:8px"><button data-say="${fem()?'สวัสดีค่ะ':'สวัสดีครับ'} ยินดีที่ได้รู้จัก">Test voice 🔊</button><button id="reset" class="ghost">Reset all progress…</button></div>
-   <p class="small mute">Progress syncs to your own Supabase store (ant-data) through your private link, so it follows you between iPhone and laptop. Version ${APP_VERSION}. ${thVoice?'Thai voice: '+esc(thVoice.name):'No Thai voice installed on this device.'}</p></div>`}
+   <p class="small mute">Progress syncs to your own Supabase store (ant-data) through your private link, so it follows you between iPhone and laptop. Version ${APP_LABEL} (${APP_VERSION}). ${thVoice?'Thai voice: '+esc(thVoice.name):'No Thai voice installed on this device.'}</p></div>`}
 };
 
 /* ---------------- QUIZ STATE ---------------- */
